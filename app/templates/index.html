@@ -1,10 +1,56 @@
 {% extends "base.html" %}
+{% block title %}BanjirLink: flood reports for Malaysia{% endblock %}
 {% block content %}
-  <h1>BanjirLink</h1>
-  <p>Report floods. Get help faster.</p>
-  <p>
-    <a class="button" href="/signup">Create an account</a>
-    <a class="button secondary" href="/login">Log in</a>
-  </p>
-  <p class="muted">Environment: {{ env }}</p>
+  <section class="board level-{{ level }}">
+    <div class="gauge" role="img"
+         aria-label="Current alert level: {{ 'no warnings' if level == 'clear' else level }}">
+      <span class="gauge-fill"></span>
+    </div>
+
+    <div class="board-body">
+      {% if not warnings_available %}
+        <h1 class="board-title">Live warnings are unavailable right now</h1>
+        <p class="board-sub">Check <a href="https://www.met.gov.my" rel="noopener" target="_blank">MET Malaysia</a> directly for the latest warnings.</p>
+      {% elif warnings %}
+        <h1 class="board-title">
+          {{ warnings | length }} weather warning{{ 's' if warnings | length != 1 }} in force
+        </h1>
+        <p class="board-sub">Live from MET Malaysia, updated {{ warnings_updated | time }}.</p>
+      {% else %}
+        <h1 class="board-title">No weather warnings in force</h1>
+        <p class="board-sub">Live from MET Malaysia, updated {{ warnings_updated | time }}. Floods can still happen. Report what you see.</p>
+      {% endif %}
+
+      <p class="board-pitch">Seeing floodwater? Send a report with a photo and your location. Officers for your district will see it straight away.</p>
+      <div class="board-actions">
+        <a class="button danger" href="/report">Report a flood</a>
+        <a class="button quiet" href="/signup">Create an account</a>
+      </div>
+    </div>
+  </section>
+
+  {% if warnings %}
+    <section class="warnings" aria-labelledby="warnings-heading">
+      <h2 id="warnings-heading">Current warnings</h2>
+      <ul class="warning-list">
+        {% for w in warnings %}
+          <li class="warning sev-{{ w.severity }}">
+            <div class="warning-head">
+              <span class="sev-pill">{{ w.severity_label }}</span>
+              {% if w.valid_to %}<span class="warning-until">Until {{ w.valid_to | day_time }}</span>{% endif %}
+            </div>
+            <h3>{{ w.title_en }}</h3>
+            {% if w.title_bm and w.title_bm != w.title_en %}<p class="warning-bm">{{ w.title_bm }}</p>{% endif %}
+            {% if w.instruction_en %}<p class="warning-instruction">{{ w.instruction_en }}</p>{% endif %}
+            {% if w.text_en %}
+              <details>
+                <summary>Affected areas and details</summary>
+                <p>{{ w.text_en }}</p>
+              </details>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
 {% endblock %}

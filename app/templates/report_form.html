@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Report a flood · BanjirLink{% endblock %}
+{% block content %}
+  <div class="card narrow">
+    <h1>Report a flood</h1>
+    <p class="muted">If someone is in immediate danger, call <a href="tel:999">999</a> first.</p>
+    {% if error %}<p class="alert error">{{ error }}</p>{% endif %}
+
+    <form method="post" action="/report" enctype="multipart/form-data" novalidate>
+      <label>State
+        <select id="state" required>
+          <option value="">Choose a state</option>
+          {% for s in states %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}
+        </select>
+      </label>
+
+      <label>District
+        <select id="district" name="district_id" required disabled>
+          <option value="">Choose a state first</option>
+        </select>
+      </label>
+
+      <label>What is happening?
+        <textarea name="description" rows="5" maxlength="2000" required
+          placeholder="Contoh: Air dah masuk rumah paras lutut, ada warga emas tak boleh jalan. Taman Seri Alam.">{{ form.description or '' }}</textarea>
+        <small class="muted">Malay or English is fine. Mention water level and anyone who needs help.</small>
+      </label>
+
+      <label>Photo (optional)
+        <input type="file" name="photo" accept="image/jpeg,image/png,image/webp">
+        <small class="muted">JPG, PNG or WEBP, up to 5 MB.</small>
+      </label>
+
+      <div class="location-box">
+        <button type="button" class="button secondary" id="locate">Use my current location</button>
+        <p id="location-status" class="muted">
+          {% if form.latitude %}Location attached.{% else %}No location attached yet.{% endif %}
+        </p>
+        <input type="hidden" name="latitude" id="latitude" value="{{ form.latitude or '' }}">
+        <input type="hidden" name="longitude" id="longitude" value="{{ form.longitude or '' }}">
+      </div>
+
+      <button type="submit" class="button danger">Send report</button>
+    </form>
+  </div>
+
+  <script>
+    const districts = {{ districts | tojson }};
+    const stateSelect = document.getElementById("state");
+    const districtSelect = document.getElementById("district");
+    const previousDistrict = {{ (form.district_id or 'null') | tojson }};
+
+    function fillDistricts(stateId, selected) {
+      districtSelect.innerHTML = "";
+      const list = districts.filter(d => String(d.state_id) === String(stateId));
+      if (!list.length) {
+        districtSelect.innerHTML = '<option value="">Choose a state first</option>';
+        districtSelect.disabled = true;
+        return;
+      }
+      districtSelect.appendChild(new Option("Choose a district", ""));
+      list.forEach(d => districtSelect.appendChild(new Option(d.name, d.id, false, String(d.id) === String(selected))));
+      districtSelect.disabled = false;
+    }
+
+    stateSelect.addEventListener("change", () => fillDistricts(stateSelect.value, null));
+
+    // Restore the choice after a validation error
+    if (previousDistrict) {
+      const d = districts.find(x => String(x.id) === String(previousDistrict));
+      if (d) { stateSelect.value = d.state_id; fillDistricts(d.state_id, d.id); }
+    }
+
+    document.getElementById("locate").addEventListener("click", () => {
+      const status = document.getElementById("location-status");
+      if (!navigator.geolocation) { status.textContent = "Your browser can't share location."; return; }
+      status.textContent = "Getting your location...";
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          document.getElementById("latitude").value = pos.coords.latitude.toFixed(6);
+          document.getElementById("longitude").value = pos.coords.longitude.toFixed(6);
+          status.textContent = "Location attached (accuracy about " + Math.round(pos.coords.accuracy) + " m).";
+        },
+        () => { status.textContent = "Couldn't get your location. You can still send the report."; },
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    });
+  </script>
+{% endblock %}

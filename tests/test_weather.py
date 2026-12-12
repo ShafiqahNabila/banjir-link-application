@@ -1,0 +1,32 @@
+"""Tests for the MET warnings feature (no real internet calls)."""
+from fastapi.testclient import TestClient
+
+from app import weather
+from app.main import app
+
+client = TestClient(app)
+
+
+def test_severity_levels_from_titles():
+    assert weather._severity("Amaran Hujan Berterusan (Tahap Bahaya)", "") == "danger"
+    assert weather._severity("Amaran Hujan Berterusan (Tahap Buruk)", "") == "severe"
+    assert weather._severity("Amaran Hujan Berterusan (Tahap Waspada)", "") == "alert"
+    assert weather._severity("Amaran Ribut Petir", "") == "alert"
+    assert weather._severity("Amaran Angin Kencang dan Laut Bergelora", "") == "advisory"
+
+
+def test_rain_detection():
+    assert weather._is_rain("Amaran Hujan Berterusan", "")
+    assert not weather._is_rain("Amaran Angin Kencang dan Laut Bergelora", "")
+
+
+def test_home_page_still_works_when_met_api_is_down(monkeypatch):
+    def broken():
+        raise ConnectionError("API down")
+
+    monkeypatch.setattr(weather, "_fetch", broken)
+    weather._cache.update(at=0.0, data=None, ok=False)
+
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "unavailable" in response.text

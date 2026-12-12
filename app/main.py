@@ -10,7 +10,9 @@ from slowapi.errors import RateLimitExceeded
 from app import config
 from app.auth import Forbidden, NotAuthenticated, router as auth_router
 from app.rate_limit import limiter
+from app.reports import router as reports_router
 from app.templating import templates
+from app.weather import get_active_warnings, overall_level
 
 app = FastAPI(
     title="BanjirLink",
@@ -29,6 +31,7 @@ app.mount(
     name="static",
 )
 app.include_router(auth_router)
+app.include_router(reports_router)
 
 
 @app.exception_handler(NotAuthenticated)
@@ -52,7 +55,13 @@ async def security_headers(request: Request, call_next):
 
 @app.api_route("/", methods=["GET", "HEAD"], response_class=HTMLResponse)
 def home(request: Request):
-    return templates.TemplateResponse(request, "index.html", {"env": config.APP_ENV})
+    warnings, available, updated = get_active_warnings()
+    return templates.TemplateResponse(request, "index.html", {
+        "warnings": warnings,
+        "warnings_available": available,
+        "warnings_updated": updated,
+        "level": overall_level(warnings) if available else "unknown",
+    })
 
 
 @app.get("/health")

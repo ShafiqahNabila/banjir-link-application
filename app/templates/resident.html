@@ -2,5 +2,15 @@
 {% block title %}Home · BanjirLink{% endblock %}
 {% block content %}
   <h1>Welcome, {{ user.full_name or user.email }}</h1>
-  <p>Resident home. The flood report form, SOS and nearest relief centre will go here.</p>
+  <div class="action-grid">
+    <a class="card action urgent" href="/report">
+      <strong>Report a flood</strong>
+      <span class="muted">Tell officers what's happening near you.</span>
+    </a>
+    <a class="card action" href="/my-reports">
+      <strong>My reports</strong>
+      <span class="muted">See the reports you've sent.</span>
+    </a>
+  </div>
+  <p class="muted">SOS, nearest relief centre and emergency contacts are coming next.</p>
 {% endblock %}

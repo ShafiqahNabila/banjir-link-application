@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+  <div class="auth-split">
+    <aside class="auth-panel" aria-hidden="true">
+      <span class="auth-gauge"></span>
+      <div class="auth-panel-copy">
+        <p class="auth-panel-title">Report floods.<br>Help reaches you faster.</p>
+        <p class="auth-panel-text">Your reports go straight to the officers for your district, with your photo and location.</p>
+        <p class="auth-panel-text">In danger right now? Call 999 first.</p>
+      </div>
+    </aside>
+    <section class="auth-form">
+      {% block auth_form %}{% endblock %}
+    </section>
+  </div>
+{% endblock %}

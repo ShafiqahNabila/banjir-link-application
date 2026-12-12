@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}My reports · BanjirLink{% endblock %}
+{% block content %}
+  <h1>My reports</h1>
+  {% if sent %}<p class="alert success">Thank you. Your report has been sent to the officers for your district.</p>{% endif %}
+  <p><a class="button danger" href="/report">Report a flood</a></p>
+
+  {% if not reports %}
+    <p class="muted">You haven't sent any reports yet.</p>
+  {% else %}
+    <div class="report-list">
+      {% for r in reports %}
+        <div class="card report-item">
+          <div class="report-meta">
+            <strong>{{ r.districts.name if r.districts else 'Unknown district' }}</strong>
+            <span class="muted">{{ r.created_at[:16] | replace('T', ' ') }} UTC</span>
+          </div>
+          <p>{{ r.description }}</p>
+          <ul class="report-tags">
+            {% if r.photo_path %}<li>Photo attached</li>{% endif %}
+            {% if r.ai_status == 'pending' %}<li>Being reviewed</li>
+            {% elif r.ai_status == 'done' %}<li>Reviewed</li>{% if r.ai_priority %}<li>Priority: {{ r.ai_priority }}</li>{% endif %}
+            {% else %}<li>Waiting for an officer</li>{% endif %}
+          </ul>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endblock %}

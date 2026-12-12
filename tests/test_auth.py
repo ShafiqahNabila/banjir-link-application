@@ -79,3 +79,10 @@ def test_protected_pages_redirect_to_login_when_logged_out():
         response = client.get(path, follow_redirects=False)
         assert response.status_code == 303, path
         assert response.headers["location"] == "/login"
+
+
+def test_report_pages_need_login():
+    for path in ["/report", "/my-reports"]:
+        response = client.get(path, follow_redirects=False)
+        assert response.status_code == 303, path
+        assert response.headers["location"] == "/login"

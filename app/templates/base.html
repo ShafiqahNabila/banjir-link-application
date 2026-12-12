@@ -3,15 +3,23 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#C8102E">
   <title>{% block title %}BanjirLink{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}">
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
   <header class="topbar">
-    <a class="logo" href="/">BanjirLink</a>
-    <nav>
+    <a class="brand" href="{{ '/dashboard' if user else '/' }}" aria-label="BanjirLink home">
+      <span class="brand-gauge" aria-hidden="true"></span>
+      <span class="brand-name">BanjirLink</span>
+    </a>
+    <nav class="topnav" aria-label="Main">
       {% if user %}
-        <span class="who">{{ user.full_name or user.email }} ({{ user.role }})</span>
+        <span class="who">{{ user.full_name or user.email }} <span class="role-tag">{{ user.role }}</span></span>
         <form method="post" action="/logout" class="inline">
           <button type="submit" class="link-button">Log out</button>
         </form>
@@ -19,13 +27,17 @@
         <a href="/login">Log in</a>
         <a href="/signup">Sign up</a>
       {% endif %}
+      <a class="call-999" href="tel:999">Call 999</a>
     </nav>
   </header>
-  <main class="container">
+
+  <main id="main" class="container">
     {% block content %}{% endblock %}
   </main>
+
   <footer class="footer">
-    In an emergency, call <a href="tel:999">999</a>
+    <p class="footer-emergency">In danger right now? <a href="tel:999">Call 999</a> before anything else.</p>
+    <p class="muted">BanjirLink helps residents report floods and helps local officers respond. Weather warnings come from MET Malaysia.</p>
   </footer>
 </body>
 </html>
