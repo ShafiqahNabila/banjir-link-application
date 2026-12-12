@@ -1,0 +1,18 @@
+# Secrets - NEVER commit these
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.pyc
+# Virtual environment (named after the project)
+/banjirlink/
+venv/
+.venv/
+.pytest_cache/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
