@@ -230,3 +230,14 @@ join (values
 insert into public.emergency_contacts (state_id, name, phone, category, sort_order)
 values (null, 'Emergency (Police, Ambulance, Fire)', '999', 'emergency', 1);
 -- Add more contacts (Bomba, district offices, JKM) after checking official sources.
+
+-- Let the BanjirLink server (service_role) use our tables
+grant usage on schema public to service_role;
+grant select, insert, update, delete on all tables in schema public to service_role;
+grant usage, select on all sequences in schema public to service_role;
+
+-- Apply the same to any tables we create later
+alter default privileges in schema public
+  grant select, insert, update, delete on tables to service_role;
+alter default privileges in schema public
+  grant usage, select on sequences to service_role;
