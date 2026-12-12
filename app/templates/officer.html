@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Officer dashboard · BanjirLink{% endblock %}
+{% block content %}
+  <h1>Officer dashboard</h1>
+  <p>Assigned district ID: {{ user.district_id or "not assigned yet" }}</p>
+  <p>The incident list and map will go here.</p>
+{% endblock %}

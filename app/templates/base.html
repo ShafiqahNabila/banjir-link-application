@@ -8,7 +8,18 @@
 </head>
 <body>
   <header class="topbar">
-    <span class="logo">BanjirLink</span>
+    <a class="logo" href="/">BanjirLink</a>
+    <nav>
+      {% if user %}
+        <span class="who">{{ user.full_name or user.email }} ({{ user.role }})</span>
+        <form method="post" action="/logout" class="inline">
+          <button type="submit" class="link-button">Log out</button>
+        </form>
+      {% else %}
+        <a href="/login">Log in</a>
+        <a href="/signup">Sign up</a>
+      {% endif %}
+    </nav>
   </header>
   <main class="container">
     {% block content %}{% endblock %}

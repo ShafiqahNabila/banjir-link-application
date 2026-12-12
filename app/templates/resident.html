@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}Home · BanjirLink{% endblock %}
+{% block content %}
+  <h1>Welcome, {{ user.full_name or user.email }}</h1>
+  <p>Resident home. The flood report form, SOS and nearest relief centre will go here.</p>
+{% endblock %}

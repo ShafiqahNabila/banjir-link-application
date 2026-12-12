@@ -4,4 +4,7 @@ jinja2
 python-multipart
 python-dotenv
 httpx
+supabase
+dnspython
+slowapi
 pytest

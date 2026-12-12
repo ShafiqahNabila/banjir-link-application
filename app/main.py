@@ -1,36 +1,61 @@
-"""BanjirLink - main FastAPI application.
-
-Day 1: a home page and a health check, so we can confirm deployment works.
-"""
+"""BanjirLink - main FastAPI application."""
 import os
 
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
-from fastapi.templating import Jinja2Templates
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
 
-APP_ENV = os.getenv("APP_ENV", "development")
+from app import config
+from app.auth import Forbidden, NotAuthenticated, router as auth_router
+from app.rate_limit import limiter
+from app.templating import templates
 
 app = FastAPI(
     title="BanjirLink",
     description="Flood report and response coordination for Malaysia",
-    version="0.1.0",
-    # Hide the auto-generated API docs in production
-    docs_url=None if APP_ENV == "production" else "/docs",
+    version="0.2.0",
+    docs_url=None if config.IS_PRODUCTION else "/docs",
     redoc_url=None,
 )
 
-BASE_DIR = os.path.dirname(__file__)
-app.mount("/static", StaticFiles(directory=os.path.join(BASE_DIR, "static")), name="static")
-templates = Jinja2Templates(directory=os.path.join(BASE_DIR, "templates"))
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
+app.mount(
+    "/static",
+    StaticFiles(directory=os.path.join(os.path.dirname(__file__), "static")),
+    name="static",
+)
+app.include_router(auth_router)
 
 
-@app.get("/", response_class=HTMLResponse)
+@app.exception_handler(NotAuthenticated)
+def handle_not_authenticated(request: Request, exc: NotAuthenticated):
+    return RedirectResponse("/login", status_code=303)
+
+
+@app.exception_handler(Forbidden)
+def handle_forbidden(request: Request, exc: Forbidden):
+    return templates.TemplateResponse(request, "forbidden.html", {}, status_code=403)
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    return response
+
+
+@app.api_route("/", methods=["GET", "HEAD"], response_class=HTMLResponse)
 def home(request: Request):
-    return templates.TemplateResponse(request, "index.html", {"env": APP_ENV})
+    return templates.TemplateResponse(request, "index.html", {"env": config.APP_ENV})
 
 
 @app.get("/health")
 def health():
     """Used by Render and by our tests to check the app is running."""
-    return {"status": "ok", "env": APP_ENV}
+    return {"status": "ok", "env": config.APP_ENV}

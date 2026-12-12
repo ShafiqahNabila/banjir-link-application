@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Check your email · BanjirLink{% endblock %}
+{% block content %}
+  <div class="card narrow">
+    <h1>Check your email</h1>
+    <p>If <strong>{{ email }}</strong> can receive email, we've sent a verification link to it.</p>
+    <p>Click the link to activate your account, then log in.</p>
+    <p class="muted">Didn't get it? Check your spam folder, or wait a few minutes and try again.</p>
+    <a class="button" href="/login">Go to login</a>
+  </div>
+{% endblock %}
