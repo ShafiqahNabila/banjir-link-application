@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}Incident | BanjirLink{% endblock %}
+{% block head %}
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+{% endblock %}
+{% block content %}
+  <p><a href="/officer">Back to incidents</a></p>
+  {% if saved %}<p class="alert success">Changes saved.</p>{% endif %}
+
+  <div class="incident-header pri-{{ incident.priority }}">
+    <div class="incident-top">
+      {% if incident.is_sos %}<span class="sos-pill">SOS</span>{% endif %}<span class="pri-pill">{{ incident.priority | capitalize }}</span>
+      <span class="confirm-state">{{ 'Confirmed by officer' if incident.priority_confirmed else 'AI suggested, not confirmed' }}</span>
+      <span class="status-tag">{{ incident.status | replace('_', ' ') | capitalize }}</span>
+    </div>
+    <h1>{{ incident.title or 'Flood report' }}</h1>
+    <p class="muted">
+      {{ incident.districts.name if incident.districts }}{% if incident.districts and incident.districts.states %}, {{ incident.districts.states.name }}{% endif %}.
+      First reported {{ incident.created_at | myt }}. {{ incident.report_count }} report{{ 's' if incident.report_count != 1 }}.
+      Confidence: {{ incident.confidence }}.
+      {% if incident.profiles %}Assigned to {{ incident.profiles.full_name or 'an officer' }}.{% else %}Not assigned.{% endif %}
+    </p>
+    {% if incident.priority_reason %}<p><strong>Why this priority:</strong> {{ incident.priority_reason }}</p>{% endif %}
+  </div>
+
+  <div class="detail-grid">
+    <section aria-labelledby="actions-heading" class="card actions">
+      <h2 id="actions-heading">Actions</h2>
+
+      <form method="post" action="/officer/incidents/{{ incident.id }}/update">
+        <input type="hidden" name="action" value="confirm_priority">
+        <label>Priority
+          <select name="priority">
+            {% for p in priorities %}<option value="{{ p }}" {% if p == incident.priority %}selected{% endif %}>{{ p | capitalize }}</option>{% endfor %}
+          </select>
+        </label>
+        <button class="button" type="submit">Confirm priority</button>
+      </form>
+
+      <form method="post" action="/officer/incidents/{{ incident.id }}/update">
+        <input type="hidden" name="action" value="set_status">
+        <label>Status
+          <select name="status" id="status-select">
+            {% for s in statuses %}<option value="{{ s }}" {% if s == incident.status %}selected{% endif %}>{{ s | replace('_', ' ') | capitalize }}</option>{% endfor %}
+          </select>
+        </label>
+        <label class="checkbox" id="fake-box">
+          <input type="checkbox" name="mark_fake" value="1">
+          This was a fake report (lowers the reporter's trust score)
+        </label>
+        <button class="button" type="submit">Update status</button>
+      </form>
+
+      {% if not incident.assigned_to or incident.assigned_to != user.id %}
+        <form method="post" action="/officer/incidents/{{ incident.id }}/update">
+          <input type="hidden" name="action" value="assign_me">
+          <button class="button quiet" type="submit">Assign to me</button>
+        </form>
+      {% endif %}
+    </section>
+
+    <section class="map-wrap" aria-label="Incident location">
+      {% if incident.latitude is not none %}
+        <div id="map" class="map-small"></div>
+        <p><a class="button quiet" target="_blank" rel="noopener"
+              href="https://www.google.com/maps/dir/?api=1&destination={{ incident.latitude }},{{ incident.longitude }}">Navigate in Google Maps</a></p>
+      {% else %}
+        <p class="card muted">No GPS location was sent with this report.</p>
+      {% endif %}
+    </section>
+  </div>
+
+  <h2>Reports ({{ reports | length }})</h2>
+  <div class="report-list">
+    {% for r in reports %}
+      <article class="card report-item">
+        <div class="report-meta">
+          <strong>{{ r.profiles.full_name if r.profiles and r.profiles.full_name else 'Resident' }}
+            <span class="muted">(trust {{ r.profiles.trust_score if r.profiles else '?' }})</span></strong>
+          <span class="muted">{{ r.created_at | myt }}</span>
+        </div>
+        <p>{{ r.description }}</p>
+        {% if r.location_check == 'mismatch' %}
+          <p class="alert error">GPS location is in {{ r.location_found or 'a different area' }}, not the district selected in the report.</p>
+        {% elif r.location_check == 'match' %}
+          <p class="muted">GPS location matches the selected district{% if r.location_found %} ({{ r.location_found }}){% endif %}.</p>
+        {% endif %}
+
+        {% if r.photo_url %}
+          <a href="{{ r.photo_url }}" target="_blank" rel="noopener"><img class="report-photo" src="{{ r.photo_url }}" alt="Photo sent with this report"></a>
+        {% endif %}
+
+        {% if r.ai_status == 'done' %}
+          <div class="ai-box">
+            <p><strong>AI summary:</strong> {{ r.analysis.summary_en }}</p>
+            <ul class="report-tags">
+              <li>Suggested: {{ r.ai_priority }}</li>
+              {% if r.analysis.water_level and r.analysis.water_level != 'unknown' %}<li>Water: {{ r.analysis.water_level | replace('_', ' ') }}</li>{% endif %}
+              {% if r.analysis.water_inside_home %}<li>Water inside home</li>{% endif %}
+              {% if r.analysis.people_trapped %}<li>People trapped</li>{% endif %}
+              {% for v in r.analysis.vulnerable_people or [] %}<li>{{ v | capitalize }}</li>{% endfor %}
+              {% for n in r.analysis.needs or [] %}<li>Needs {{ n | replace('_', ' ') }}</li>{% endfor %}
+            </ul>
+            {% if r.photo_check %}<p class="muted">Photo check: {{ r.photo_check.description }}</p>{% endif %}
+            <p class="muted">Reason: {{ r.ai_reason }}</p>
+            {% if r.flag_labels %}<p class="flag-row">{% for f in r.flag_labels %}<span class="flag">{{ f }}</span>{% endfor %}</p>{% endif %}
+          </div>
+        {% elif r.ai_status == 'failed' %}
+          <p class="alert info">Automatic review failed. Please read this report yourself.</p>
+        {% else %}
+          <p class="muted">AI review in progress.</p>
+        {% endif %}
+      </article>
+    {% endfor %}
+  </div>
+
+  {% if incident.latitude is not none %}
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+      const lat = {{ incident.latitude | tojson }}, lng = {{ incident.longitude | tojson }};
+      const map = L.map("map").setView([lat, lng], 16);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19, attribution: "&copy; OpenStreetMap contributors"
+      }).addTo(map);
+      L.marker([lat, lng]).addTo(map);
+      {% for r in reports if r.latitude is not none %}
+        L.circleMarker([{{ r.latitude | tojson }}, {{ r.longitude | tojson }}], { radius: 5, color: "#1b1f23", fillOpacity: 0.6 }).addTo(map);
+      {% endfor %}
+    </script>
+  {% endif %}
+  <script>
+    // Only show the "fake report" box when rejecting
+    const sel = document.getElementById("status-select"), box = document.getElementById("fake-box");
+    const sync = () => { box.style.display = sel.value === "rejected" ? "flex" : "none"; };
+    sel.addEventListener("change", sync); sync();
+  </script>
+{% endblock %}

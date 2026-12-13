@@ -1,7 +1,85 @@
 {% extends "base.html" %}
-{% block title %}Officer dashboard · BanjirLink{% endblock %}
+{% block title %}Officer dashboard | BanjirLink{% endblock %}
+{% block head %}
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+{% endblock %}
 {% block content %}
-  <h1>Officer dashboard</h1>
-  <p>Assigned district ID: {{ user.district_id or "not assigned yet" }}</p>
-  <p>The incident list and map will go here.</p>
+  <div class="dash-head">
+    <div>
+      <h1>Incidents{% if district_name %} in {{ district_name }}{% elif user.role == 'admin' %} in all districts{% endif %}</h1>
+      <p class="muted">Most urgent first. Priorities marked "AI suggested" still need your confirmation.</p>
+    </div>
+    <nav class="tabs" aria-label="Filter incidents">
+      <a href="/officer?view=active" {% if view == 'active' %}aria-current="page"{% endif %}>Active</a>
+      <a href="/officer?view=closed" {% if view == 'closed' %}aria-current="page"{% endif %}>Closed</a>
+      <a href="/officer?view=all" {% if view == 'all' %}aria-current="page"{% endif %}>All</a>
+    </nav>
+  </div>
+
+  {% if no_district %}
+    <p class="alert info">You haven't been assigned to a district yet. Ask an admin to assign you.</p>
+  {% else %}
+    {% if view == 'active' %}
+      <ul class="count-strip" aria-label="Active incidents by priority">
+        <li class="pri-critical"><strong>{{ counts.critical }}</strong> critical</li>
+        <li class="pri-high"><strong>{{ counts.high }}</strong> high</li>
+        <li class="pri-medium"><strong>{{ counts.medium }}</strong> medium</li>
+        <li class="pri-low"><strong>{{ counts.low }}</strong> low</li>
+      </ul>
+    {% endif %}
+
+    <div class="dash-grid">
+      <div class="incident-list">
+        {% if not incidents %}
+          <p class="card muted">No {{ view if view != 'all' else '' }} incidents right now.</p>
+        {% endif %}
+        {% for i in incidents %}
+          <a class="incident pri-{{ i.priority }}{% if i.is_sos %} is-sos{% endif %}" href="/officer/incidents/{{ i.id }}">
+            <div class="incident-top">
+              {% if i.is_sos %}<span class="sos-pill">SOS</span>{% endif %}<span class="pri-pill">{{ i.priority | capitalize }}</span>
+              <span class="confirm-state">{{ 'Confirmed' if i.priority_confirmed else 'AI suggested' }}</span>
+              <span class="status-tag">{{ i.status | replace('_', ' ') | capitalize }}</span>
+            </div>
+            <strong class="incident-title">{{ i.title or 'Flood report' }}</strong>
+            <span class="incident-meta">
+              {% if user.role == 'admin' and i.districts %}{{ i.districts.name }}, {% endif %}{{ i.report_count }} report{{ 's' if i.report_count != 1 }}, latest {{ i.last_report_at | myt }}
+            </span>
+            {% if i.flag_labels or i.confidence == 'low' %}
+              <span class="flag-row">
+                {% if i.confidence == 'low' %}<span class="flag">Low confidence</span>{% endif %}
+                {% for f in i.flag_labels %}<span class="flag">{{ f }}</span>{% endfor %}
+              </span>
+            {% endif %}
+          </a>
+        {% endfor %}
+      </div>
+
+      <div class="map-wrap">
+        <div id="map" role="region" aria-label="Map of incidents"></div>
+        <p class="muted map-note">Reports sent without a location appear in the list only.</p>
+      </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+      const points = {{ map_points | tojson }};
+      const colours = { critical: "#c8102e", high: "#e8590c", medium: "#f2b705", low: "#3b6e8f" };
+      const map = L.map("map").setView([4.2, 101.9], 6);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19, attribution: "&copy; OpenStreetMap contributors"
+      }).addTo(map);
+      const markers = points.map(p => {
+        const m = L.circleMarker([p.lat, p.lng], {
+          radius: p.sos ? 12 : 9, color: "#1b1f23", weight: 2,
+          fillColor: colours[p.priority], fillOpacity: 0.9
+        }).addTo(map);
+        const link = document.createElement("a");
+        link.href = "/officer/incidents/" + p.id;
+        link.textContent = (p.sos ? "SOS: " : "") + p.title;
+        m.bindPopup(link);
+        return m;
+      });
+      if (markers.length) map.fitBounds(L.featureGroup(markers).getBounds().pad(0.3), { maxZoom: 15 });
+    </script>
+  {% endif %}
 {% endblock %}

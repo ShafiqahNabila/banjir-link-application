@@ -21,3 +21,8 @@ CHECK_EMAIL_MX = os.getenv("CHECK_EMAIL_MX", "true").lower() == "true"
 # OpenAI (the AI steps are skipped if no key is set; reports stay "pending")
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
 OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
+
+# OpenStreetMap asks apps to identify themselves when using their free location lookup
+NOMINATIM_USER_AGENT = os.getenv(
+    "NOMINATIM_USER_AGENT", "BanjirLink/0.1 (student capstone project, Malaysia)"
+)

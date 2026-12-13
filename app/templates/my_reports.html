@@ -13,7 +13,7 @@
         <div class="card report-item">
           <div class="report-meta">
             <strong>{{ r.districts.name if r.districts else 'Unknown district' }}</strong>
-            <span class="muted">{{ r.created_at[:16] | replace('T', ' ') }} UTC</span>
+            <span class="muted">{{ r.created_at | myt }}</span>
           </div>
           <p>{{ r.description }}</p>
           <ul class="report-tags">

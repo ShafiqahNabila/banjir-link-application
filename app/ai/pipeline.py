@@ -14,6 +14,8 @@ from langgraph.graph import END, START, StateGraph
 from app.ai import prompts, rules
 from app.ai.llm import ask_for, openai_chat
 from app.ai.schemas import Decision, PhotoCheck, ReportAnalysis
+from app.geo import check_location
+from app.incidents import attach_report
 
 logger = logging.getLogger(__name__)
 PHOTO_BUCKET = "report-photos"
@@ -27,6 +29,8 @@ class ReportState(TypedDict, total=False):
     photo_bytes: bytes | None
     photo_reused: bool
     trust_score: int
+    location_mismatch: bool
+    location_found: str | None
     # outputs
     analysis: ReportAnalysis
     photo_check: PhotoCheck | None
@@ -62,6 +66,8 @@ def build_graph(chat=openai_chat):
             description=state["description"],
             photo_reused=state.get("photo_reused", False),
             trust_score=state.get("trust_score", 50),
+            location_mismatch=state.get("location_mismatch", False),
+            location_found=state.get("location_found"),
         )
         return {"decision": decision}
 
@@ -94,14 +100,21 @@ def process_report(report_id: str) -> None:
     from app import config
     from app.supabase_client import get_admin_client
 
-    if not config.OPENAI_API_KEY:
-        logger.info("AI skipped for %s: no OPENAI_API_KEY", report_id)
-        return
-
     db = get_admin_client()
+    report = None
+
+    if not config.OPENAI_API_KEY:
+        # No AI available: still send the report to officers for manual review
+        logger.info("AI skipped for %s: no OPENAI_API_KEY", report_id)
+        rows = (db.table("reports").select("id, description, district_id, latitude, longitude, is_sos, incident_id")
+                .eq("id", report_id).limit(1).execute().data)
+        if rows and not rows[0].get("incident_id"):
+            attach_report(db, rows[0], "medium", "Waiting for an officer to review.", "low", None)
+        return
     try:
         rows = (db.table("reports")
-                .select("id, description, photo_path, photo_reused, user_id, "
+                .select("id, description, photo_path, photo_reused, user_id, district_id, "
+                        "latitude, longitude, is_sos, incident_id, "
                         "districts(name, states(name)), profiles(trust_score)")
                 .eq("id", report_id).limit(1).execute().data)
         if not rows:
@@ -113,13 +126,25 @@ def process_report(report_id: str) -> None:
             photo_bytes = db.storage.from_(PHOTO_BUCKET).download(report["photo_path"])
 
         district = report.get("districts") or {}
+        district_name = district.get("name", "Unknown")
+        state_name = (district.get("states") or {}).get("name", "Unknown")
+
+        # Is the GPS point really in the district the resident chose?
+        location = check_location(report.get("latitude"), report.get("longitude"),
+                                  district_name, state_name)
+        db.table("reports").update({
+            "location_check": location.status, "location_found": location.found,
+        }).eq("id", report_id).execute()
+
         result = _get_graph().invoke({
             "description": report["description"],
-            "district": district.get("name", "Unknown"),
-            "state": (district.get("states") or {}).get("name", "Unknown"),
+            "district": district_name,
+            "state": state_name,
             "photo_bytes": photo_bytes,
             "photo_reused": report.get("photo_reused", False),
             "trust_score": (report.get("profiles") or {}).get("trust_score", 50),
+            "location_mismatch": location.status == "mismatch",
+            "location_found": location.found,
         })
 
         analysis: ReportAnalysis = result["analysis"]
@@ -142,7 +167,20 @@ def process_report(report_id: str) -> None:
 
     except Exception as exc:
         logger.error("AI processing failed for %s: %s", report_id, exc)
-        db.table("reports").update({
-            "ai_status": "failed",
-            "ai_reason": "Automatic review failed. An officer will review this report manually.",
-        }).eq("id", report_id).execute()
+        manual = "Automatic review failed. An officer will review this report manually."
+        db.table("reports").update({"ai_status": "failed", "ai_reason": manual}).eq("id", report_id).execute()
+        # Still show it to officers, so no report is ever lost
+        try:
+            if report and not report.get("incident_id"):
+                attach_report(db, report, "medium", manual, "low", None)
+        except Exception as inner:
+            logger.error("Could not create incident for %s: %s", report_id, inner)
+        return
+
+    # Group the report into an incident for the officer dashboard
+    try:
+        if not report.get("incident_id"):
+            attach_report(db, report, decision.priority, decision.reason,
+                          decision.confidence, analysis.summary_en)
+    except Exception as exc:
+        logger.error("Could not create incident for %s: %s", report_id, exc)

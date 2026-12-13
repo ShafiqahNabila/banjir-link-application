@@ -41,6 +41,8 @@ def decide(
     description: str,
     photo_reused: bool,
     trust_score: int,
+    location_mismatch: bool = False,
+    location_found: str | None = None,
 ) -> Decision:
     priority = analysis.suggested_priority
     notes: list[str] = []
@@ -85,6 +87,11 @@ def decide(
         confidence = "low"
         flags.append("photo_reused")
         notes.append("Photo matches one sent in an earlier report.")
+    if location_mismatch:
+        confidence = "low"
+        flags.append("location_mismatch")
+        where = f" (GPS shows {location_found})" if location_found else ""
+        notes.append(f"GPS location is not in the selected district{where}.")
     if trust_score < 30:
         confidence = "low"
         flags.append("low_trust_account")
