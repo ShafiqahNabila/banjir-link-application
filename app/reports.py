@@ -8,7 +8,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 
 from app.auth import CurrentUser, require_role
 from app.rate_limit import limiter
-from app.security.uploads import MAX_BYTES, PhotoError, clean_photo
+from app.security.uploads import MAX_BYTES, PhotoError, clean_photo, hamming_distance
 from app.supabase_client import get_admin_client
 from app.templating import templates
 
@@ -19,6 +19,8 @@ PHOTO_BUCKET = "report-photos"
 MAX_REPORTS_PER_WINDOW = 5
 REPORT_WINDOW = timedelta(minutes=10)
 MIN_TRUST_TO_REPORT = 10
+REUSE_LOOKBACK = timedelta(days=30)   # compare new photos with the last 30 days of reports
+REUSE_MAX_DISTANCE = 5                # 0-5 differing bits = almost certainly the same photo
 
 # Rough box around Malaysia (Peninsular + Sabah/Sarawak)
 MY_LAT = (0.8, 7.5)
@@ -68,6 +70,16 @@ def _audit(actor_id: str, action: str, entity_type: str, entity_id: str, details
         }).execute()
     except Exception as exc:  # never block the user because logging failed
         logger.warning("Audit log failed: %s", exc)
+
+
+def _photo_seen_before(photo_hash: str) -> bool:
+    """True if a near-identical photo (same picture, even resized or re-saved)
+    was sent in the last 30 days."""
+    since = (datetime.now(timezone.utc) - REUSE_LOOKBACK).isoformat()
+    rows = (get_admin_client().table("reports").select("photo_hash")
+            .not_.is_("photo_hash", "null").gte("created_at", since)
+            .limit(5000).execute().data)
+    return any(hamming_distance(photo_hash, row["photo_hash"]) <= REUSE_MAX_DISTANCE for row in rows)
 
 
 # ---------- Routes ----------
@@ -133,9 +145,7 @@ async def submit_report(
             return fail(str(exc))
 
         photo_hash = clean.photo_hash
-        earlier = (db.table("reports").select("id").eq("photo_hash", photo_hash)
-                   .limit(1).execute().data)
-        photo_reused = bool(earlier)
+        photo_reused = _photo_seen_before(photo_hash)
 
         photo_path = f"{user.id}/{uuid.uuid4()}.jpg"
         try:
