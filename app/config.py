@@ -17,3 +17,7 @@ SITE_URL = os.getenv("SITE_URL", "http://localhost:8000")
 
 # Turn off the MX (mail server) check if needed, e.g. in automated tests
 CHECK_EMAIL_MX = os.getenv("CHECK_EMAIL_MX", "true").lower() == "true"
+
+# OpenAI (the AI steps are skipped if no key is set; reports stay "pending")
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
+OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-4o-mini")

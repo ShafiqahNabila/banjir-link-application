@@ -7,5 +7,7 @@ httpx
 supabase
 dnspython
 pillow
+openai
+langgraph
 slowapi
 pytest

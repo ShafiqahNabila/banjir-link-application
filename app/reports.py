@@ -3,9 +3,10 @@ import logging
 import uuid
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Request, UploadFile
 from fastapi.responses import HTMLResponse, RedirectResponse
 
+from app.ai.pipeline import process_report
 from app.auth import CurrentUser, require_role
 from app.rate_limit import limiter
 from app.security.uploads import MAX_BYTES, PhotoError, clean_photo, hamming_distance
@@ -93,6 +94,7 @@ def report_form(request: Request, user: CurrentUser = Depends(require_role("resi
 @limiter.limit("10/minute")
 async def submit_report(
     request: Request,
+    background_tasks: BackgroundTasks,
     user: CurrentUser = Depends(require_role("resident")),
     district_id: int = Form(...),
     description: str = Form(..., max_length=2000),
@@ -171,6 +173,9 @@ async def submit_report(
     _audit(user.id, "report.created", "report", report["id"],
            {"district_id": district_id, "has_photo": bool(photo_path),
             "photo_reused": photo_reused}, request)
+
+    # Run the AI after the response is sent, so the resident doesn't wait
+    background_tasks.add_task(process_report, report["id"])
 
     return RedirectResponse("/my-reports?sent=1", status_code=303)
 
