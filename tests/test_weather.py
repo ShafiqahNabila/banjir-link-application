@@ -15,6 +15,22 @@ def test_severity_levels_from_titles():
     assert weather._severity("Amaran Angin Kencang dan Laut Bergelora", "") == "advisory"
 
 
+def test_level_found_in_warning_text_when_title_has_none():
+    assert weather._severity("Amaran Hujan Berterusan", "Continuous Rain Warning",
+                             "Tahap Buruk: Kelantan, Terengganu") == "severe"
+
+
+def test_ordinary_words_do_not_raise_the_level():
+    # "cuaca buruk" = bad weather, "berbahaya" = dangerous: not warning levels
+    assert weather._severity("Amaran Hujan Berterusan", "",
+                             "cuaca buruk dijangka, elakkan kawasan berbahaya") == "advisory"
+
+
+def test_no_advisory_entries_are_ignored():
+    assert weather._is_placeholder("Tiada Nasihat", "No Advisory")
+    assert not weather._is_placeholder("Amaran Hujan Berterusan", "Continuous Rain Warning")
+
+
 def test_rain_detection():
     assert weather._is_rain("Amaran Hujan Berterusan", "")
     assert not weather._is_rain("Amaran Angin Kencang dan Laut Bergelora", "")

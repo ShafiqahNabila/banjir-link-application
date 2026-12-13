@@ -4,6 +4,7 @@ Results are cached for 10 minutes so the home page stays fast and we don't
 call the government API on every visit.
 """
 import logging
+import re
 import threading
 import time
 from dataclasses import dataclass
@@ -55,15 +56,39 @@ def _parse_time(value):
     return parsed if parsed.tzinfo else parsed.replace(tzinfo=MYT)
 
 
-def _severity(title_bm: str, title_en: str) -> str:
-    text = f"{title_bm} {title_en}".lower()
-    if "bahaya" in text or "danger" in text:
-        return "danger"
-    if "buruk" in text or "severe" in text:
-        return "severe"
-    if "waspada" in text or "alert" in text or "ribut petir" in text or "thunderstorm" in text:
+# Level words MET uses. In titles a plain level word is enough. In the longer
+# warning text we only trust the full phrase ("Tahap Buruk", "Severe Level"),
+# because words like "cuaca buruk" (bad weather) or "berbahaya" (dangerous)
+# appear in ordinary sentences and must not raise the level.
+TITLE_LEVELS = [
+    ("danger", re.compile(r"\bbahaya\b|\bdanger\b", re.I)),
+    ("severe", re.compile(r"\bburuk\b|\bsevere\b", re.I)),
+    ("alert",  re.compile(r"\bwaspada\b|\balert\b", re.I)),
+]
+TEXT_LEVELS = [
+    ("danger", re.compile(r"\btahap\s+bahaya\b|\bdanger\s+level\b", re.I)),
+    ("severe", re.compile(r"\btahap\s+buruk\b|\bsevere\s+level\b", re.I)),
+    ("alert",  re.compile(r"\btahap\s+waspada\b|\balert\s+level\b", re.I)),
+]
+THUNDERSTORM = re.compile(r"ribut\s+petir|thunderstorm", re.I)
+NO_WARNING = re.compile(r"\bno\s+advisory\b|\btiada\s+nasihat\b|\btiada\s+amaran\b|\bno\s+warning\b", re.I)
+
+
+def _severity(title_bm: str, title_en: str, text: str = "") -> str:
+    """Most serious level mentioned in the title, or failing that in the warning text."""
+    title = f"{title_bm} {title_en}"
+    for source, patterns in ((title, TITLE_LEVELS), (text, TEXT_LEVELS)):
+        for level, pattern in patterns:   # checked from most to least serious
+            if pattern.search(source):
+                return level
+    if THUNDERSTORM.search(title):
         return "alert"
     return "advisory"
+
+
+def _is_placeholder(title_bm: str, title_en: str) -> bool:
+    """MET sometimes publishes 'No Advisory / Tiada Nasihat' entries. These are not warnings."""
+    return bool(NO_WARNING.search(f"{title_bm} {title_en}"))
 
 
 def _is_rain(title_bm: str, title_en: str) -> bool:
@@ -83,13 +108,18 @@ def _fetch() -> list[Warning]:
         issued = _parse_time(issue.get("issued"))
         valid_to = _parse_time(item.get("valid_to"))
 
+        if _is_placeholder(title_bm, title_en):
+            continue
+
         # Keep only warnings that are still in force
         if valid_to and valid_to < now:
             continue
         if not valid_to and (not issued or now - issued > timedelta(hours=24)):
             continue
 
-        sev = _severity(title_bm, title_en)
+        text_en = (item.get("text_en") or "").strip()
+        text_bm = (item.get("text_bm") or "").strip()
+        sev = _severity(title_bm, title_en, f"{text_bm} {text_en}")
         warnings.append(Warning(
             title_en=title_en or title_bm or "Weather warning",
             title_bm=title_bm,
@@ -100,7 +130,7 @@ def _fetch() -> list[Warning]:
             issued=issued,
             valid_from=_parse_time(item.get("valid_from")),
             valid_to=valid_to,
-            text_en=(item.get("text_en") or "").strip(),
+            text_en=text_en,
             instruction_en=(item.get("instruction_en") or "").strip(),
         ))
 
@@ -122,7 +152,7 @@ def get_active_warnings() -> tuple[list[Warning], bool, datetime | None]:
             if _cache["ok"]:
                 return _cache["data"], True, _cache.get("updated")
             data, ok = [], False
-                # Good data is kept for 10 minutes; after a failure, try again in 1 minute
+        # Good data is kept for 10 minutes; after a failure, try again in 1 minute
         cached_at = time.time() if ok else time.time() - CACHE_SECONDS + 60
         _cache.update(at=cached_at, data=data, ok=ok, updated=datetime.now(MYT))
         return data, ok, _cache["updated"]

@@ -77,6 +77,26 @@ def get_current_user(request: Request) -> CurrentUser:
     )
 
 
+def get_optional_user(request: Request) -> CurrentUser | None:
+    """The logged-in user, or None. For pages anyone can see (like the home page)."""
+    if not request.cookies.get(ACCESS_COOKIE):
+        return None
+    try:
+        return get_current_user(request)
+    except Exception:
+        return None
+
+
+def safe_next(target: str | None) -> str | None:
+    """Only allow redirects to pages on our own site, e.g. '/report'.
+    Blocks '//evil.com', 'https://evil.com' and similar tricks (open redirect)."""
+    if not target or not target.startswith("/") or target.startswith("//"):
+        return None
+    if "\\" in target or ":" in target.split("?")[0] or any(c in target for c in "\r\n"):
+        return None
+    return target[:200]
+
+
 def require_role(*roles: str):
     """Use as: user: CurrentUser = Depends(require_role("officer", "admin"))"""
 
@@ -154,8 +174,10 @@ def signup_submit(
 # ---------- Login / logout ----------
 
 @router.get("/login", response_class=HTMLResponse)
-def login_page(request: Request, verified: int = 0):
-    return templates.TemplateResponse(request, "login.html", {"verified": bool(verified)})
+def login_page(request: Request, verified: int = 0, next: str | None = None):
+    return templates.TemplateResponse(
+        request, "login.html", {"verified": bool(verified), "next": safe_next(next)}
+    )
 
 
 @router.post("/login")
@@ -164,7 +186,9 @@ def login_submit(
     request: Request,
     email: str = Form(..., max_length=254),
     password: str = Form(..., max_length=72),
+    next: str = Form("", max_length=200),
 ):
+    next_page = safe_next(next)
     email = email.strip().lower()
     try:
         auth = new_auth_client().auth.sign_in_with_password({"email": email, "password": password})
@@ -176,10 +200,11 @@ def login_submit(
             # Same message for wrong email or wrong password
             error = "Incorrect email or password."
         return templates.TemplateResponse(
-            request, "login.html", {"error": error, "email": email}, status_code=400
+            request, "login.html",
+            {"error": error, "email": email, "next": next_page}, status_code=400,
         )
 
-    response = RedirectResponse("/dashboard", status_code=303)
+    response = RedirectResponse(next_page or "/dashboard", status_code=303)
     _set_session_cookies(response, auth.session)
     return response
 

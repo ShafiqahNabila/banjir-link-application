@@ -23,8 +23,15 @@
 
       <p class="board-pitch">Seeing floodwater? Send a report with a photo and your location. Officers for your district will see it straight away.</p>
       <div class="board-actions">
-        <a class="button danger" href="/report">Report a flood</a>
-        <a class="button quiet" href="/signup">Create an account</a>
+        {% if user and user.role == 'resident' %}
+          <a class="button danger" href="/report">Report a flood</a>
+          <a class="button quiet" href="/my-reports">My reports</a>
+        {% elif user %}
+          <a class="button" href="/dashboard">Go to my dashboard</a>
+        {% else %}
+          <a class="button danger" href="/login?next=/report">Log in to report a flood</a>
+          <a class="button quiet" href="/signup">Create an account</a>
+        {% endif %}
       </div>
     </div>
   </section>

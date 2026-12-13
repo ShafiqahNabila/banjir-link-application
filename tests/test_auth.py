@@ -78,11 +78,22 @@ def test_protected_pages_redirect_to_login_when_logged_out():
     for path in ["/dashboard", "/resident", "/officer", "/admin"]:
         response = client.get(path, follow_redirects=False)
         assert response.status_code == 303, path
-        assert response.headers["location"] == "/login"
+        assert response.headers["location"].startswith("/login"), path
 
 
-def test_report_pages_need_login():
-    for path in ["/report", "/my-reports"]:
-        response = client.get(path, follow_redirects=False)
-        assert response.status_code == 303, path
-        assert response.headers["location"] == "/login"
+def test_report_pages_need_login_and_remember_destination():
+    response = client.get("/report", follow_redirects=False)
+    assert response.status_code == 303
+    assert response.headers["location"] == "/login?next=/report"
+
+
+def test_login_page_explains_why_when_coming_from_report():
+    response = client.get("/login?next=/report")
+    assert "Log in to send a flood report" in response.text
+
+
+def test_safe_next_blocks_redirects_to_other_sites():
+    from app.auth import safe_next
+    assert safe_next("/report") == "/report"
+    for bad in ["https://evil.com", "//evil.com", "/\\evil.com", "javascript:alert(1)", "", None]:
+        assert safe_next(bad) is None, bad

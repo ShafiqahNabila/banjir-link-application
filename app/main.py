@@ -1,5 +1,6 @@
 """BanjirLink - main FastAPI application."""
 import os
+from urllib.parse import quote
 
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -8,7 +9,7 @@ from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 
 from app import config
-from app.auth import Forbidden, NotAuthenticated, router as auth_router
+from app.auth import Forbidden, NotAuthenticated, get_optional_user, router as auth_router
 from app.rate_limit import limiter
 from app.reports import router as reports_router
 from app.templating import templates
@@ -36,6 +37,9 @@ app.include_router(reports_router)
 
 @app.exception_handler(NotAuthenticated)
 def handle_not_authenticated(request: Request, exc: NotAuthenticated):
+    # Remember where they were going, so we can send them back after login
+    if request.method == "GET" and request.url.path not in ("/", "/dashboard"):
+        return RedirectResponse(f"/login?next={quote(request.url.path)}", status_code=303)
     return RedirectResponse("/login", status_code=303)
 
 
@@ -57,6 +61,7 @@ async def security_headers(request: Request, call_next):
 def home(request: Request):
     warnings, available, updated = get_active_warnings()
     return templates.TemplateResponse(request, "index.html", {
+        "user": get_optional_user(request),
         "warnings": warnings,
         "warnings_available": available,
         "warnings_updated": updated,

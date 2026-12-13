@@ -204,6 +204,7 @@ form small { display: block; margin-top: 4px; font-weight: 400; }
 .alert { padding: 12px 14px; border-radius: var(--radius); border-left: 6px solid; }
 .alert.error { background: #fdecee; border-color: var(--bahaya); color: #7d0a1d; }
 .alert.success { background: #e8f4ec; border-color: var(--clear); color: #1d5a3b; }
+.alert.info { background: #eef3f7; border-color: var(--makluman); color: #23455c; }
 
 .location-box { margin-bottom: 20px; }
 .location-box p { margin: 8px 0 0; }
