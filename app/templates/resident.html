@@ -1,16 +1,28 @@
 {% extends "base.html" %}
-{% block title %}Home · BanjirLink{% endblock %}
+{% block title %}Home | BanjirLink{% endblock %}
 {% block content %}
   <h1>Welcome, {{ user.full_name or user.email }}</h1>
+  <a class="sos-entry" href="/sos">
+    <strong>SOS</strong>
+    <span>In danger right now? Send an SOS to officers.</span>
+  </a>
+  {% include "_official_alerts.html" %}
   <div class="action-grid">
     <a class="card action urgent" href="/report">
       <strong>Report a flood</strong>
       <span class="muted">Tell officers what's happening near you.</span>
+    </a>
+    <a class="card action" href="/relief-centres">
+      <strong>Relief centres</strong>
+      <span class="muted">Find the nearest open centre and get directions.</span>
+    </a>
+    <a class="card action" href="/contacts">
+      <strong>Emergency contacts</strong>
+      <span class="muted">999, Bomba and other numbers.</span>
     </a>
     <a class="card action" href="/my-reports">
       <strong>My reports</strong>
       <span class="muted">See the reports you've sent.</span>
     </a>
   </div>
-  <p class="muted">SOS, nearest relief centre and emergency contacts are coming next.</p>
 {% endblock %}

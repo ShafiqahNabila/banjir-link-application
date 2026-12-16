@@ -11,8 +11,11 @@ from slowapi.errors import RateLimitExceeded
 from app import config
 from app.auth import Forbidden, NotAuthenticated, get_optional_user, router as auth_router
 from app.rate_limit import limiter
+from app.alerts import get_published_alerts, router as alerts_router
 from app.officer import router as officer_router
+from app.relief import router as relief_router
 from app.reports import router as reports_router
+from app.sos import router as sos_router
 from app.templating import templates
 from app.weather import get_active_warnings, overall_level
 
@@ -34,7 +37,10 @@ app.mount(
 )
 app.include_router(auth_router)
 app.include_router(reports_router)
+app.include_router(alerts_router)
 app.include_router(officer_router)
+app.include_router(sos_router)
+app.include_router(relief_router)
 
 
 @app.exception_handler(NotAuthenticated)
@@ -64,6 +70,7 @@ def home(request: Request):
     warnings, available, updated = get_active_warnings()
     return templates.TemplateResponse(request, "index.html", {
         "user": get_optional_user(request),
+        "official_alerts": get_published_alerts(),
         "warnings": warnings,
         "warnings_available": available,
         "warnings_updated": updated,

@@ -1,0 +1,16 @@
+<ul class="centre-list">
+  {% for c in nearest %}
+    <li class="centre status-{{ c.status }}">
+      <div class="centre-head">
+        <strong>{{ c.name }}</strong>
+        <span class="centre-status">{{ 'Open' if c.status == 'open' else 'Full' }}</span>
+      </div>
+      <span class="muted">{{ c.address or (c.districts.name if c.districts) }}{% if c.distance_km is defined %}, {{ '%.1f' | format(c.distance_km) }} km away{% endif %}</span>
+      <span class="muted">{{ c.current_occupancy }} of {{ c.capacity }} places taken{% if c.contact_phone %}. Phone <a href="tel:{{ c.contact_phone | replace(' ', '') }}">{{ c.contact_phone }}</a>{% endif %}</span>
+      <span class="centre-nav">
+        <a class="button quiet" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination={{ c.latitude }},{{ c.longitude }}">Google Maps</a>
+        <a class="button quiet" target="_blank" rel="noopener" href="https://waze.com/ul?ll={{ c.latitude }},{{ c.longitude }}&navigate=yes">Waze</a>
+      </span>
+    </li>
+  {% endfor %}
+</ul>

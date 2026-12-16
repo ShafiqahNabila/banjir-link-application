@@ -226,7 +226,9 @@ def dashboard(user: CurrentUser = Depends(get_current_user)):
 
 @router.get("/resident", response_class=HTMLResponse)
 def resident_home(request: Request, user: CurrentUser = Depends(require_role("resident"))):
-    return templates.TemplateResponse(request, "resident.html", {"user": user})
+    from app.alerts import get_published_alerts
+    return templates.TemplateResponse(request, "resident.html", {
+        "user": user, "official_alerts": get_published_alerts()})
 
 
 @router.get("/admin", response_class=HTMLResponse)

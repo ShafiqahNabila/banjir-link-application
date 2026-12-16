@@ -24,6 +24,7 @@
       <p class="board-pitch">Seeing floodwater? Send a report with a photo and your location. Officers for your district will see it straight away.</p>
       <div class="board-actions">
         {% if user and user.role == 'resident' %}
+          <a class="button danger" href="/sos">SOS</a>
           <a class="button danger" href="/report">Report a flood</a>
           <a class="button quiet" href="/my-reports">My reports</a>
         {% elif user %}
@@ -33,8 +34,11 @@
           <a class="button quiet" href="/signup">Create an account</a>
         {% endif %}
       </div>
+      <p class="board-links"><a href="/relief-centres">Find a relief centre</a> <a href="/contacts">Emergency contacts</a></p>
     </div>
   </section>
+
+  {% include "_official_alerts.html" %}
 
   {% if warnings %}
     <section class="warnings" aria-labelledby="warnings-heading">

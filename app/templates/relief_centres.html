@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Relief centres | BanjirLink{% endblock %}
+{% block content %}
+  <h1>Relief centres</h1>
+  <p>Temporary relief centres (PPS) that are open now. Full centres are shown after open ones.</p>
+  <p class="muted">Sample data for this demo. In real use, these come from the officers managing each centre.</p>
+
+  {% if located %}
+    <h2>Nearest to you</h2>
+    {% if nearest %}{% include "_centre_list.html" %}{% else %}<p class="card">No open relief centres found.</p>{% endif %}
+  {% else %}
+    <p><button type="button" class="button danger" id="find-nearest">Find the nearest to me</button></p>
+    <p id="locate-status" class="muted"></p>
+  {% endif %}
+
+  <h2>All open centres</h2>
+  {% set nearest = all_centres %}
+  {% include "_centre_list.html" %}
+
+  {% if not located %}
+  <script>
+    document.getElementById("find-nearest").addEventListener("click", () => {
+      const status = document.getElementById("locate-status");
+      if (!navigator.geolocation) { status.textContent = "Your browser can't share location."; return; }
+      status.textContent = "Getting your location...";
+      navigator.geolocation.getCurrentPosition(
+        p => { location.href = "/relief-centres?lat=" + p.coords.latitude.toFixed(5) + "&lng=" + p.coords.longitude.toFixed(5); },
+        () => { status.textContent = "Couldn't get your location. Browse the list below instead."; },
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    });
+  </script>
+  {% endif %}
+{% endblock %}

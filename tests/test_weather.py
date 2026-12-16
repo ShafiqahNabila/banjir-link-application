@@ -46,3 +46,16 @@ def test_home_page_still_works_when_met_api_is_down(monkeypatch):
     response = client.get("/")
     assert response.status_code == 200
     assert "unavailable" in response.text
+
+
+def test_reissued_warning_shows_once():
+    from datetime import datetime
+    def w(issued_hour, valid_day):
+        return weather.Warning(
+            title_en="Strong Winds and Rough Seas Warning", title_bm="", severity="advisory",
+            severity_label="", rank=1, is_rain=False,
+            issued=datetime(2026, 12, 14, issued_hour, tzinfo=weather.MYT), valid_from=None,
+            valid_to=datetime(2026, 12, valid_day, tzinfo=weather.MYT), text_en="", instruction_en="")
+    result = weather.keep_latest_issue([w(8, 14), w(14, 19)])
+    assert len(result) == 1
+    assert result[0].valid_to.day == 19

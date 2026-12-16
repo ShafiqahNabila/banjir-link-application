@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}SOS | BanjirLink{% endblock %}
+{% block content %}
+  <div class="sos-page">
+    <h1>Send an SOS</h1>
+    <p class="sos-lead">For when you or someone with you is in danger from floodwater and needs help now.</p>
+    <p class="alert error">Calling <a href="tel:999">999</a> is still the fastest way to reach rescuers. Do both if you can.</p>
+    {% if error %}<p class="alert error">Please choose your district.</p>{% endif %}
+
+    <form method="post" action="/sos" id="sos-form" novalidate>
+      <label>State
+        <select id="state" required>
+          <option value="">Choose a state</option>
+          {% for s in states %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>District
+        <select id="district" name="district_id" required disabled>
+          <option value="">Choose a state first</option>
+        </select>
+      </label>
+      <label>Short note (optional)
+        <input name="note" maxlength="500" placeholder="Contoh: 3 orang terperangkap di tingkat atas, ada bayi">
+      </label>
+      <input type="hidden" name="latitude" id="latitude">
+      <input type="hidden" name="longitude" id="longitude">
+      <p id="gps-status" class="muted">Getting your location...</p>
+
+      <button type="button" class="sos-button" id="sos-button" aria-describedby="sos-hint">
+        <span class="sos-fill" aria-hidden="true"></span>
+        <span class="sos-label">Hold to send SOS</span>
+      </button>
+      <p id="sos-hint" class="muted sos-hint">Press and hold for 3 seconds. This stops it being sent by accident.</p>
+    </form>
+  </div>
+
+  <script>
+    const districts = {{ districts | tojson }};
+    const lastDistrict = {{ last_district | tojson }};
+    const stateSel = document.getElementById("state"), distSel = document.getElementById("district");
+
+    function fill(stateId, selected) {
+      distSel.innerHTML = "";
+      const list = districts.filter(d => String(d.state_id) === String(stateId));
+      if (!list.length) { distSel.innerHTML = '<option value="">Choose a state first</option>'; distSel.disabled = true; return; }
+      distSel.appendChild(new Option("Choose a district", ""));
+      list.forEach(d => distSel.appendChild(new Option(d.name, d.id, false, String(d.id) === String(selected))));
+      distSel.disabled = false;
+    }
+    stateSel.addEventListener("change", () => fill(stateSel.value, null));
+    if (lastDistrict) {
+      const d = districts.find(x => x.id === lastDistrict);
+      if (d) { stateSel.value = d.state_id; fill(d.state_id, d.id); }
+    }
+
+    // Ask for location straight away; the SOS still works without it
+    const gps = document.getElementById("gps-status");
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        p => {
+          document.getElementById("latitude").value = p.coords.latitude.toFixed(6);
+          document.getElementById("longitude").value = p.coords.longitude.toFixed(6);
+          gps.textContent = "Location attached (accuracy about " + Math.round(p.coords.accuracy) + " m).";
+        },
+        () => { gps.textContent = "Location not available. Your SOS will still be sent to your district."; },
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    } else { gps.textContent = "Location not available. Your SOS will still be sent to your district."; }
+
+    // Hold for 3 seconds to send (mouse, touch or keyboard)
+    const btn = document.getElementById("sos-button"), form = document.getElementById("sos-form");
+    const label = btn.querySelector(".sos-label");
+    const HOLD_MS = 3000;
+    let timer = null, sent = false;
+
+    function start(e) {
+      if (sent) return;
+      if (e && e.type === "keydown" && e.key !== " " && e.key !== "Enter") return;
+      if (e) e.preventDefault();
+      if (!distSel.value) { label.textContent = "Choose your district first"; distSel.focus(); return; }
+      if (timer) return;
+      btn.classList.add("holding");
+      label.textContent = "Keep holding...";
+      timer = setTimeout(() => {
+        sent = true; btn.classList.add("sent"); label.textContent = "Sending SOS...";
+        form.submit();
+      }, HOLD_MS);
+    }
+    function cancel(e) {
+      if (sent || !timer) return;
+      if (e && e.type === "keyup" && e.key !== " " && e.key !== "Enter") return;
+      clearTimeout(timer); timer = null;
+      btn.classList.remove("holding");
+      label.textContent = "Hold to send SOS";
+    }
+    btn.addEventListener("pointerdown", start);
+    ["pointerup", "pointerleave", "pointercancel"].forEach(ev => btn.addEventListener(ev, cancel));
+    btn.addEventListener("keydown", start);
+    btn.addEventListener("keyup", cancel);
+    btn.addEventListener("contextmenu", e => e.preventDefault());
+  </script>
+{% endblock %}

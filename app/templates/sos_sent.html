@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}SOS sent | BanjirLink{% endblock %}
+{% block content %}
+  <div class="sos-page">
+    {% if repeat %}
+      <h1>Your SOS is already with officers</h1>
+      <p class="sos-lead">You sent an SOS in the last 10 minutes. Officers can see it. If things get worse, call 999 now.</p>
+    {% else %}
+      <h1>SOS sent</h1>
+      <p class="sos-lead">Officers for your district can see your SOS now, marked as critical.</p>
+    {% endif %}
+    <a class="button danger call-big" href="tel:999">Call 999 now</a>
+
+    <h2>While you wait</h2>
+    <ul class="wait-list">
+      <li>Move to the highest floor or point you can reach safely.</li>
+      <li>Keep your phone charged and switched on.</li>
+      <li>Stay out of moving water. 15 cm of fast water can knock you down.</li>
+      <li>Switch off the electricity at the main switch if it is safe to reach.</li>
+    </ul>
+
+    {% if nearest %}
+      <h2>Nearest relief centres</h2>
+      {% include "_centre_list.html" %}
+    {% else %}
+      <p><a href="/relief-centres">Find your nearest relief centre</a></p>
+    {% endif %}
+  </div>
+{% endblock %}

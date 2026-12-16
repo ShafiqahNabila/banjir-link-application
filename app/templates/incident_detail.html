@@ -51,6 +51,8 @@
         <button class="button" type="submit">Update status</button>
       </form>
 
+      <p><a class="button quiet" href="/officer/alerts?incident={{ incident.id }}">Draft a public alert</a></p>
+
       {% if not incident.assigned_to or incident.assigned_to != user.id %}
         <form method="post" action="/officer/incidents/{{ incident.id }}/update">
           <input type="hidden" name="action" value="assign_me">

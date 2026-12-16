@@ -2,13 +2,15 @@
 {% block title %}Officer dashboard | BanjirLink{% endblock %}
 {% block head %}
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  {% if view == 'active' %}<meta http-equiv="refresh" content="30">{% endif %}
 {% endblock %}
 {% block content %}
   <div class="dash-head">
     <div>
       <h1>Incidents{% if district_name %} in {{ district_name }}{% elif user.role == 'admin' %} in all districts{% endif %}</h1>
-      <p class="muted">Most urgent first. Priorities marked "AI suggested" still need your confirmation.</p>
+      <p class="muted">Most urgent first. Priorities marked "AI suggested" still need your confirmation.{% if view == 'active' %} Refreshes every 30 seconds.{% endif %}</p>
     </div>
+    <a class="button quiet" href="/officer/alerts">Public alerts</a>
     <nav class="tabs" aria-label="Filter incidents">
       <a href="/officer?view=active" {% if view == 'active' %}aria-current="page"{% endif %}>Active</a>
       <a href="/officer?view=closed" {% if view == 'closed' %}aria-current="page"{% endif %}>Closed</a>

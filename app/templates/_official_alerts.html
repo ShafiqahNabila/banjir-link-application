@@ -1,0 +1,22 @@
+{% if official_alerts %}
+  <section class="official-alerts" aria-labelledby="official-heading">
+    <h2 id="official-heading">Alerts from local officers</h2>
+    <ul class="alert-list">
+      {% for a in official_alerts %}
+        <li class="official-alert">
+          <span class="muted">
+            {{ a.districts.name if a.districts }}{% if a.districts and a.districts.states %}, {{ a.districts.states.name }}{% endif %}.
+            Published {{ a.published_at | myt }}.
+          </span>
+          <h3 lang="ms">{{ a.title_bm }}</h3>
+          <p lang="ms">{{ a.body_bm }}</p>
+          <details>
+            <summary>English</summary>
+            <h3>{{ a.title_en }}</h3>
+            <p>{{ a.body_en }}</p>
+          </details>
+        </li>
+      {% endfor %}
+    </ul>
+  </section>
+{% endif %}

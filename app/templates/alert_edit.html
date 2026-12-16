@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Edit alert | BanjirLink{% endblock %}
+{% block content %}
+  <p><a href="/officer/alerts">Back to alerts</a></p>
+  {% if saved == 'saved' %}<p class="alert success">Draft saved.</p>{% endif %}
+  {% if saved == 'published' %}<p class="alert success">Published. Residents can see this alert now.</p>{% endif %}
+  {% if saved == 'withdrawn' %}<p class="alert success">Withdrawn. Residents no longer see this alert.</p>{% endif %}
+  {% if saved == 'missing' %}<p class="alert error">Fill in all four fields before saving or publishing.</p>{% endif %}
+
+  <h1>{{ 'Review and publish' if alert.status == 'draft' else 'Alert' }}</h1>
+  <p class="muted">
+    {{ alert.districts.name if alert.districts }}{% if alert.districts and alert.districts.states %}, {{ alert.districts.states.name }}{% endif %}.
+    Status: <span class="status-badge status-{{ alert.status }}">{{ alert.status | capitalize }}</span>
+    {% if alert.ai_drafted %}Drafted by AI from your notes. Check every fact before publishing.{% endif %}
+  </p>
+  {% if alert.officer_notes %}<p class="card notes-box"><strong>Your notes:</strong> {{ alert.officer_notes }}</p>{% endif %}
+
+  {% set locked = alert.status != 'draft' %}
+  <form method="post" action="/officer/alerts/{{ alert.id }}" class="alert-edit-grid">
+    <fieldset class="card" lang="ms">
+      <legend>Bahasa Melayu</legend>
+      <label>Tajuk
+        <input name="title_bm" maxlength="{{ limits.title_bm }}" value="{{ alert.title_bm }}" {% if locked %}readonly{% endif %} required>
+      </label>
+      <label>Mesej
+        <textarea name="body_bm" rows="6" maxlength="{{ limits.body_bm }}" {% if locked %}readonly{% endif %} required>{{ alert.body_bm }}</textarea>
+      </label>
+    </fieldset>
+    <fieldset class="card">
+      <legend>English</legend>
+      <label>Title
+        <input name="title_en" maxlength="{{ limits.title_en }}" value="{{ alert.title_en }}" {% if locked %}readonly{% endif %} required>
+      </label>
+      <label>Message
+        <textarea name="body_en" rows="6" maxlength="{{ limits.body_en }}" {% if locked %}readonly{% endif %} required>{{ alert.body_en }}</textarea>
+      </label>
+    </fieldset>
+
+    <div class="alert-edit-actions">
+      {% if alert.status == 'draft' %}
+        <button class="button quiet" type="submit" name="action" value="save">Save draft</button>
+        <button class="button danger" type="submit" name="action" value="publish">Publish to residents</button>
+      {% elif alert.status == 'published' %}
+        <button class="button quiet" type="submit" name="action" value="withdraw">Withdraw alert</button>
+      {% endif %}
+    </div>
+  </form>
+{% endblock %}

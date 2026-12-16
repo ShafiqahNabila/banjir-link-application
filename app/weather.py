@@ -134,9 +134,23 @@ def _fetch() -> list[Warning]:
             instruction_en=(item.get("instruction_en") or "").strip(),
         ))
 
+    warnings = keep_latest_issue(warnings)
+
     # Most serious first, rain before other kinds, newest first
     warnings.sort(key=lambda w: (w.rank, w.is_rain, w.issued or datetime.min.replace(tzinfo=MYT)), reverse=True)
     return warnings
+
+
+def keep_latest_issue(warnings: list[Warning]) -> list[Warning]:
+    """MET re-issues a warning when it's updated, and the older copy can still look
+    'in force'. Keep only the most recently issued warning of each kind."""
+    latest: dict[str, Warning] = {}
+    oldest = datetime.min.replace(tzinfo=MYT)
+    for w in warnings:
+        key = w.title_en.lower()
+        if key not in latest or (w.issued or oldest) > (latest[key].issued or oldest):
+            latest[key] = w
+    return list(latest.values())
 
 
 def get_active_warnings() -> tuple[list[Warning], bool, datetime | None]:

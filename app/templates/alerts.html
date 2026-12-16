@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Public alerts | BanjirLink{% endblock %}
+{% block content %}
+  <p><a href="/officer">Back to incidents</a></p>
+  <h1>Public alerts</h1>
+  <p class="muted">Write a few notes and the AI drafts the alert in Malay and English. You can edit everything, and nothing is shown to the public until you press Publish.</p>
+
+  {% if error == 'notes' %}<p class="alert error">Write a few notes for the alert first.</p>{% endif %}
+  {% if error == 'district' %}<p class="alert error">Choose the district this alert is for.</p>{% endif %}
+  {% if not ai_available %}<p class="alert info">AI drafting is off (no OpenAI key), so you'll start from a blank draft.</p>{% endif %}
+
+  <form method="post" action="/officer/alerts/draft" class="card alert-new">
+    {% if incident %}
+      <input type="hidden" name="incident_id" value="{{ incident.id }}">
+      <p class="muted">For incident: <a href="/officer/incidents/{{ incident.id }}">{{ incident.title }}</a></p>
+    {% elif user.role == 'admin' %}
+      <label>District
+        <select name="district_id" required>
+          <option value="">Choose a district</option>
+          {% for d in districts %}<option value="{{ d.id }}">{{ d.name }}{% if d.states %}, {{ d.states.name }}{% endif %}</option>{% endfor %}
+        </select>
+      </label>
+    {% endif %}
+    <label>Notes for the alert
+      <textarea name="notes" rows="4" maxlength="1000" required
+        placeholder="e.g. Jalan Kuang closed near Taman Seri Alam because of flooding. Use Jalan Rawang instead. Dewan Komuniti Selayang is open.">{{ prefill }}</textarea>
+      <small class="muted">Only facts you write here (plus open relief centres in the district) are used. The AI won't add anything else.</small>
+    </label>
+    <button class="button" type="submit">{{ 'Draft with AI' if ai_available else 'Create draft' }}</button>
+  </form>
+
+  <h2>Recent alerts</h2>
+  {% if not alerts %}
+    <p class="muted">No alerts yet.</p>
+  {% else %}
+    <ul class="alert-admin-list">
+      {% for a in alerts %}
+        <li>
+          <a href="/officer/alerts/{{ a.id }}">{{ a.title_en }}</a>
+          <span class="status-badge status-{{ a.status }}">{{ a.status | capitalize }}</span>
+          <span class="muted">{% if user.role == 'admin' and a.districts %}{{ a.districts.name }}, {% endif %}{{ (a.published_at or a.created_at) | myt }}{% if a.ai_drafted %}, AI drafted{% endif %}</span>
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+{% endblock %}

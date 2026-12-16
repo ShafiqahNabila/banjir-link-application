@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Emergency contacts | BanjirLink{% endblock %}
+{% block content %}
+  <h1>Emergency contacts</h1>
+  <p>Tap a number to call it.</p>
+  <ul class="contact-list">
+    {% for c in national %}
+      <li class="contact{% if c.category == 'emergency' and loop.first %} primary{% endif %}">
+        <span>{{ c.name }}</span>
+        <a class="contact-number" href="tel:{{ c.phone }}">{{ c.phone }}</a>
+      </li>
+    {% endfor %}
+  </ul>
+  {% for state, items in by_state.items() %}
+    <h2>{{ state }}</h2>
+    <ul class="contact-list">
+      {% for c in items %}
+        <li class="contact"><span>{{ c.name }}</span><a class="contact-number" href="tel:{{ c.phone | replace(' ', '') }}">{{ c.phone }}</a></li>
+      {% endfor %}
+    </ul>
+  {% endfor %}
+{% endblock %}
