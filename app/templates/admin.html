@@ -1,6 +1,20 @@
 {% extends "base.html" %}
-{% block title %}Admin · BanjirLink{% endblock %}
+{% block title %}Admin | BanjirLink{% endblock %}
 {% block content %}
   <h1>Admin</h1>
-  <p>User, district and relief centre management will go here.</p>
+  {% include "_admin_nav.html" %}
+  <ul class="stat-grid">
+    <li><strong>{{ stats.open_incidents }}</strong><span>open incidents</span></li>
+    <li><strong>{{ stats.residents }}</strong><span>residents</span></li>
+    <li><strong>{{ stats.officers }}</strong><span>officers</span></li>
+    <li><strong>{{ stats.admins }}</strong><span>admins</span></li>
+    <li><strong>{{ stats.suspended }}</strong><span>suspended accounts</span></li>
+    <li><strong>{{ stats.centres_open }} of {{ stats.centres_total }}</strong><span>relief centres open</span></li>
+  </ul>
+  <div class="action-grid">
+    <a class="card action" href="/admin/users"><strong>Users</strong><span class="muted">Make someone an officer, assign their district, or suspend an account.</span></a>
+    <a class="card action" href="/admin/districts"><strong>Districts</strong><span class="muted">Add districts for a new state. They appear in the report form straight away.</span></a>
+    <a class="card action" href="/manage/relief-centres"><strong>Relief centres</strong><span class="muted">Add centres and update whether they're open and how full they are.</span></a>
+    <a class="card action" href="/admin/audit"><strong>Audit log</strong><span class="muted">Who did what, and when.</span></a>
+  </div>
 {% endblock %}

@@ -1,0 +1,10 @@
+<nav class="tabs admin-tabs" aria-label="Admin sections">
+  {% set here = request.url.path if request is defined else '' %}
+  <a href="/admin" {% if here == '/admin' %}aria-current="page"{% endif %}>Overview</a>
+  <a href="/admin/users" {% if here.startswith('/admin/users') %}aria-current="page"{% endif %}>Users</a>
+  <a href="/admin/districts" {% if here.startswith('/admin/districts') %}aria-current="page"{% endif %}>Districts</a>
+  <a href="/manage/relief-centres" {% if here.startswith('/manage/relief-centres') %}aria-current="page"{% endif %}>Relief centres</a>
+  <a href="/officer">Incidents</a>
+  <a href="/officer/alerts">Alerts</a>
+  <a href="/admin/audit" {% if here.startswith('/admin/audit') %}aria-current="page"{% endif %}>Audit log</a>
+</nav>

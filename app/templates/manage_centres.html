@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Manage relief centres | BanjirLink{% endblock %}
+{% block content %}
+  <h1>Relief centres</h1>
+  {% if user.role == 'admin' %}{% include "_admin_nav.html" %}{% else %}<p><a href="/officer">Back to incidents</a></p>{% endif %}
+  <p class="muted">Keep status and occupancy up to date. Residents see this on the relief centre page and after sending an SOS. A centre at capacity is shown as full automatically.</p>
+  {% if saved == 'added' %}<p class="alert success">Relief centre added as closed. Open it when it's ready.</p>
+  {% elif saved %}<p class="alert success">Relief centre updated.</p>{% endif %}
+  {% if error == 'occupancy' %}<p class="alert error">Occupancy can't be more than capacity.</p>{% endif %}
+  {% if error == 'fields' %}<p class="alert error">Enter a name and a location inside Malaysia.</p>{% endif %}
+
+  <div class="table-wrap">
+    <table class="admin-table">
+      <thead><tr><th>Centre</th><th>Status, occupancy{% if user.role == 'admin' %} and capacity{% endif %}</th></tr></thead>
+      <tbody>
+        {% for c in centres %}
+          <tr>
+            <td>
+              <strong>{{ c.name }}</strong><br>
+              <span class="muted">{{ c.districts.name if c.districts }}{% if c.districts and c.districts.states %}, {{ c.districts.states.name }}{% endif %}. Updated {{ c.updated_at | myt }}.</span>
+            </td>
+            <td>
+              <form method="post" action="/manage/relief-centres/{{ c.id }}" class="row-form">
+                <select name="status" aria-label="Status of {{ c.name }}">
+                  {% for s in statuses %}<option value="{{ s }}" {% if s == c.status %}selected{% endif %}>{{ s | capitalize }}</option>{% endfor %}
+                </select>
+                <label class="inline-num">People <input type="number" name="current_occupancy" min="0" value="{{ c.current_occupancy }}"></label>
+                {% if user.role == 'admin' %}
+                  <label class="inline-num">Capacity <input type="number" name="capacity" min="0" value="{{ c.capacity }}"></label>
+                {% else %}
+                  <span class="muted">of {{ c.capacity }}</span>
+                {% endif %}
+                <button class="button" type="submit">Save</button>
+              </form>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="2" class="muted">No relief centres{% if user.role != 'admin' %} in your district{% endif %} yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if user.role == 'admin' %}
+    <form method="post" action="/manage/relief-centres" class="card add-form">
+      <h2>Add a relief centre</h2>
+      <div class="form-row">
+        <label>District
+          <select name="district_id" required>
+            {% for d in districts %}<option value="{{ d.id }}">{{ d.name }}{% if d.states %}, {{ d.states.name }}{% endif %}</option>{% endfor %}
+          </select>
+        </label>
+        <label>Name<input name="name" maxlength="200" required placeholder="e.g. Dewan Orang Ramai Taman Melati"></label>
+      </div>
+      <label>Address (optional)<input name="address" maxlength="300"></label>
+      <div class="form-row">
+        <label>Latitude<input name="latitude" inputmode="decimal" required placeholder="3.2470"></label>
+        <label>Longitude<input name="longitude" inputmode="decimal" required placeholder="101.6510"></label>
+      </div>
+      <div class="form-row">
+        <label>Capacity (people)<input type="number" name="capacity" min="0" required></label>
+        <label>Phone (optional)<input name="contact_phone" maxlength="30"></label>
+      </div>
+      <p class="muted">Tip: in Google Maps, right-click the building and click the numbers at the top to copy its latitude and longitude.</p>
+      <button class="button" type="submit">Add relief centre</button>
+    </form>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Districts | BanjirLink{% endblock %}
+{% block content %}
+  <h1>Districts</h1>
+  {% include "_admin_nav.html" %}
+  {% if saved %}<p class="alert success">District added. It now appears in the report and SOS forms.</p>{% endif %}
+  {% if error == 'duplicate' %}<p class="alert error">That district already exists in this state.</p>{% endif %}
+  {% if error == 'name' %}<p class="alert error">Enter a district name.</p>{% endif %}
+
+  <form method="post" action="/admin/districts" class="card add-form">
+    <h2>Add a district</h2>
+    <div class="form-row">
+      <label>State
+        <select name="state_id" required>
+          {% for s in states %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>District name
+        <input name="name" maxlength="80" required placeholder="e.g. Temerloh">
+      </label>
+    </div>
+    <div class="form-row">
+      <label>Centre latitude (optional)<input name="latitude" inputmode="decimal" placeholder="3.4500"></label>
+      <label>Centre longitude (optional)<input name="longitude" inputmode="decimal" placeholder="102.4170"></label>
+    </div>
+    <button class="button" type="submit">Add district</button>
+  </form>
+
+  <h2>All districts ({{ districts | length }})</h2>
+  <div class="table-wrap">
+    <table class="admin-table">
+      <thead><tr><th>District</th><th>State</th></tr></thead>
+      <tbody>
+        {% for d in districts | sort(attribute='name') | sort(attribute='states.name') %}
+          <tr><td>{{ d.name }}</td><td>{{ d.states.name if d.states }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

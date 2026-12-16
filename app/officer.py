@@ -128,7 +128,7 @@ def dashboard(request: Request, view: str = "active", user: CurrentUser = Depend
 # ---------- Incident detail ----------
 
 @router.get("/incidents/{incident_id}", response_class=HTMLResponse)
-def incident_detail(request: Request, incident_id: str, saved: int = 0,
+def incident_detail(request: Request, incident_id: str, saved: str = "",
                     user: CurrentUser = Depends(officer_only)):
     db = get_admin_client()
     rows = (db.table("incidents")
@@ -151,7 +151,7 @@ def incident_detail(request: Request, incident_id: str, saved: int = 0,
         r["flag_labels"] = [FLAG_LABELS.get(f, f) for f in (extracted.get("flags") or [])]
 
     return templates.TemplateResponse(request, "incident_detail.html", {
-        "user": user, "incident": incident, "reports": reports, "saved": bool(saved),
+        "user": user, "incident": incident, "reports": reports, "saved": saved,
         "priorities": PRIORITY_ORDER[::-1], "statuses": STATUSES,
     })
 
@@ -173,6 +173,13 @@ def update_incident(
     incident = rows[0]
     _check_access(user, incident)
 
+    # Conflict of interest: officers can't handle incidents they reported themselves
+    # (otherwise they could verify their own reports and raise their own trust score)
+    reporter_ids = {r["user_id"] for r in
+                    db.table("reports").select("user_id").eq("incident_id", incident_id).execute().data}
+    if user.role != "admin" and user.id in reporter_ids:
+        return RedirectResponse(f"/officer/incidents/{incident_id}?saved=own", status_code=303)
+
     if action == "confirm_priority" and priority in PRIORITY_ORDER:
         db.table("incidents").update({"priority": priority, "priority_confirmed": True}).eq("id", incident_id).execute()
         _audit(db, user, "incident.priority_confirmed", incident_id,
@@ -180,8 +187,6 @@ def update_incident(
 
     elif action == "set_status" and status in STATUSES and status != incident["status"]:
         db.table("incidents").update({"status": status}).eq("id", incident_id).execute()
-        reporter_ids = {r["user_id"] for r in
-                        db.table("reports").select("user_id").eq("incident_id", incident_id).execute().data}
         if status == "verified" and incident["status"] == "reported":
             _adjust_trust(db, reporter_ids, +TRUST_REWARD)
         if status == "rejected" and mark_fake == "1":

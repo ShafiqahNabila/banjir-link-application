@@ -5,7 +5,8 @@
 {% endblock %}
 {% block content %}
   <p><a href="/officer">Back to incidents</a></p>
-  {% if saved %}<p class="alert success">Changes saved.</p>{% endif %}
+  {% if saved == 'own' %}<p class="alert error">You sent a report in this incident, so another officer needs to handle it.</p>
+  {% elif saved %}<p class="alert success">Changes saved.</p>{% endif %}
 
   <div class="incident-header pri-{{ incident.priority }}">
     <div class="incident-top">

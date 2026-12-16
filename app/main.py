@@ -11,6 +11,7 @@ from slowapi.errors import RateLimitExceeded
 from app import config
 from app.auth import Forbidden, NotAuthenticated, get_optional_user, router as auth_router
 from app.rate_limit import limiter
+from app.admin import router as admin_router
 from app.alerts import get_published_alerts, router as alerts_router
 from app.officer import router as officer_router
 from app.relief import router as relief_router
@@ -38,6 +39,7 @@ app.mount(
 app.include_router(auth_router)
 app.include_router(reports_router)
 app.include_router(alerts_router)
+app.include_router(admin_router)
 app.include_router(officer_router)
 app.include_router(sos_router)
 app.include_router(relief_router)
@@ -53,7 +55,7 @@ def handle_not_authenticated(request: Request, exc: NotAuthenticated):
 
 @app.exception_handler(Forbidden)
 def handle_forbidden(request: Request, exc: Forbidden):
-    return templates.TemplateResponse(request, "forbidden.html", {}, status_code=403)
+    return templates.TemplateResponse(request, "forbidden.html", {"user": get_optional_user(request)}, status_code=403)
 
 
 @app.middleware("http")

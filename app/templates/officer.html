@@ -10,6 +10,7 @@
       <h1>Incidents{% if district_name %} in {{ district_name }}{% elif user.role == 'admin' %} in all districts{% endif %}</h1>
       <p class="muted">Most urgent first. Priorities marked "AI suggested" still need your confirmation.{% if view == 'active' %} Refreshes every 30 seconds.{% endif %}</p>
     </div>
+    <a class="button quiet" href="/manage/relief-centres">Relief centres</a>
     <a class="button quiet" href="/officer/alerts">Public alerts</a>
     <nav class="tabs" aria-label="Filter incidents">
       <a href="/officer?view=active" {% if view == 'active' %}aria-current="page"{% endif %}>Active</a>

@@ -230,7 +230,3 @@ def resident_home(request: Request, user: CurrentUser = Depends(require_role("re
     return templates.TemplateResponse(request, "resident.html", {
         "user": user, "official_alerts": get_published_alerts()})
 
-
-@router.get("/admin", response_class=HTMLResponse)
-def admin_home(request: Request, user: CurrentUser = Depends(require_role("admin"))):
-    return templates.TemplateResponse(request, "admin.html", {"user": user})
